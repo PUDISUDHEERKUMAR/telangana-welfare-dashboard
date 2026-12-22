@@ -24,7 +24,7 @@ function ClassDashboard() {
     const fetchClassData = async () => {
 
         const response = await fetch(
-            "http://localhost:5000/api/classes"
+            "https://telangana-welfare-dashboard-1.onrender.com/api/classes"
         );
 
         if (!response.ok) {
@@ -62,7 +62,7 @@ function ClassDashboard() {
             setSyncMessage("");
 
             const response = await fetch(
-                "http://localhost:5000/api/classes/sync",
+                "https://telangana-welfare-dashboard-1.onrender.com/api/classes/sync",
                 {
                     method: "POST"
                 }
