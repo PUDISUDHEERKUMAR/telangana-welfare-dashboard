@@ -24,7 +24,7 @@ function CategoryDashboard() {
     const fetchCategoryData = async () => {
 
         const response = await fetch(
-            ""https://telangana-welfare-dashboard-1.onrender.com/api/categories""
+            "https://telangana-welfare-dashboard-1.onrender.com/api/categories"
         );
 
         if (!response.ok) {
