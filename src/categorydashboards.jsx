@@ -24,7 +24,7 @@ function CategoryDashboard() {
     const fetchCategoryData = async () => {
 
         const response = await fetch(
-            "http://localhost:5000/api/categories"
+            ""https://telangana-welfare-dashboard-1.onrender.com/api/categories""
         );
 
         if (!response.ok) {
@@ -62,7 +62,7 @@ function CategoryDashboard() {
             setSyncMessage("");
 
             const response = await fetch(
-                "http://localhost:5000/api/categories/sync",
+                "https://telangana-welfare-dashboard-1.onrender.com/api/categories/sync",
                 {
                     method: "POST"
                 }
