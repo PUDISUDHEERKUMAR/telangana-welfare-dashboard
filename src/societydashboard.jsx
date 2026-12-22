@@ -24,7 +24,7 @@ function SocietyDashboard() {
     const fetchSocieties = async () => {
         try {
             const response = await fetch(
-                "http://localhost:5000/api/societies"
+                "https://telangana-welfare-dashboard-1.onrender.com/api/societies"
             );
 
             if (!response.ok) {
@@ -63,7 +63,7 @@ function SocietyDashboard() {
 
             // Call Sync API
             const response = await fetch(
-                "http://localhost:5000/api/societies/sync",
+                "https://telangana-welfare-dashboard-1.onrender.com/api/societies/sync",
                 {
                     method: "POST"
                 }
