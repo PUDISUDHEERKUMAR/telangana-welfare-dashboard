@@ -13,16 +13,26 @@ import {
 } from "recharts";
 
 function CategoryDashboard() {
-
     const [categoryData, setCategoryData] = useState([]);
     const [loading, setLoading] = useState(true);
     const [syncing, setSyncing] = useState(false);
     const [error, setError] = useState("");
     const [syncMessage, setSyncMessage] = useState("");
+    const [isMobile, setIsMobile] = useState(window.innerWidth <= 600);
 
-    // GET - Fetch category data from MongoDB
+    useEffect(() => {
+        const handleResize = () => {
+            setIsMobile(window.innerWidth <= 600);
+        };
+
+        window.addEventListener("resize", handleResize);
+
+        return () => {
+            window.removeEventListener("resize", handleResize);
+        };
+    }, []);
+
     const fetchCategoryData = async () => {
-
         const response = await fetch(
             "https://telangana-welfare-dashboard-1.onrender.com/api/categories"
         );
@@ -33,14 +43,10 @@ function CategoryDashboard() {
 
         const result = await response.json();
 
-        console.log("Category Data from MongoDB:", result);
-
         setCategoryData(result.data || []);
     };
 
-    // Load category data when page opens
     useEffect(() => {
-
         fetchCategoryData()
             .catch(error => {
                 console.log("Category Error:", error);
@@ -49,14 +55,10 @@ function CategoryDashboard() {
             .finally(() => {
                 setLoading(false);
             });
-
     }, []);
 
-    // POST - Sync latest category data
     const handleSync = async () => {
-
         try {
-
             setSyncing(true);
             setError("");
             setSyncMessage("");
@@ -71,24 +73,19 @@ function CategoryDashboard() {
             const result = await response.json();
 
             if (!response.ok) {
-                throw new Error(result.error || result.message);
+                throw new Error(
+                    result.error || result.message || "Synchronization failed"
+                );
             }
 
             await fetchCategoryData();
 
-            setSyncMessage(
-                "Category data synchronized successfully!"
-            );
-
+            setSyncMessage("Category data synchronized successfully!");
         } catch (error) {
-
             console.log("Sync Error:", error);
             setError(error.message);
-
         } finally {
-
             setSyncing(false);
-
         }
     };
 
@@ -97,28 +94,22 @@ function CategoryDashboard() {
         0
     );
 
-    return (
+    const chartHeight = isMobile
+        ? Math.max(380, categoryData.length * 43 + 65)
+        : Math.max(500, categoryData.length * 45 + 70);
 
+    return (
         <div className="category-dashboard">
 
-            {/* Page Header */}
-
             <div className="category-header">
-
                 <div>
                     <h1>Category Wise Hostels</h1>
-
                     <p>
                         Overview of hostel distribution across categories
                     </p>
                 </div>
 
-                <div style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "15px"
-                }}>
-
+                <div className="category-actions">
                     <button
                         className="sync-button"
                         onClick={handleSync}
@@ -131,54 +122,35 @@ function CategoryDashboard() {
                         <span></span>
                         Live Data
                     </div>
-
                 </div>
-
             </div>
 
             {syncMessage && (
-                <p style={{ color: "green" }}>{syncMessage}</p>
+                <p className="sync-message">{syncMessage}</p>
             )}
 
             {error && (
                 <p className="error-message">{error}</p>
             )}
 
-            {/* Summary Cards */}
-
             <div className="category-summary">
-
                 <div className="summary-card">
-
                     <h3>Total Categories</h3>
-
                     <h2>{categoryData.length}</h2>
-
                     <p>Hostel classifications</p>
-
                 </div>
 
                 <div className="summary-card">
-
                     <h3>Total Hostels</h3>
-
                     <h2>{totalHostels.toLocaleString("en-IN")}</h2>
-
                     <p>Across all categories</p>
-
                 </div>
-
             </div>
 
-            {/* Chart Section */}
-
             <div className="category-chart-card">
-
                 <div className="chart-header">
-
                     <div>
                         <h2>Hostel Distribution</h2>
-
                         <p>
                             Category-wise comparison of total hostels
                         </p>
@@ -187,36 +159,31 @@ function CategoryDashboard() {
                     <span className="category-count">
                         {categoryData.length} Categories
                     </span>
-
                 </div>
 
                 {loading ? (
-
                     <p className="loading-message">
                         Loading category data...
                     </p>
-
                 ) : error ? (
-
                     <p className="error-message">{error}</p>
-
                 ) : categoryData.length > 0 ? (
-
-                    <div className="chart-container">
-
+                    <div
+                        className="chart-container"
+                        style={{ height: `${chartHeight}px` }}
+                    >
                         <ResponsiveContainer width="100%" height="100%">
-
                             <BarChart
                                 data={categoryData}
                                 layout="vertical"
                                 margin={{
-                                    top: 15,
-                                    right: 55,
-                                    left: 20,
-                                    bottom: 15
+                                    top: 10,
+                                    right: isMobile ? 12 : 45,
+                                    left: 0,
+                                    bottom: 10
                                 }}
+                                barCategoryGap={isMobile ? 12 : 16}
                             >
-
                                 <CartesianGrid
                                     stroke="#e2e8f0"
                                     strokeDasharray="3 3"
@@ -226,14 +193,31 @@ function CategoryDashboard() {
                                 <XAxis
                                     type="number"
                                     domain={[0, "dataMax + 100"]}
-                                    tickCount={7}
+                                    tickCount={isMobile ? 4 : 7}
+                                    tick={{
+                                        fontSize: isMobile ? 10 : 12,
+                                        fill: "#64748b"
+                                    }}
+                                    axisLine={false}
+                                    tickLine={false}
                                 />
 
                                 <YAxis
                                     type="category"
                                     dataKey="category_name"
-                                    width={190}
+                                    width={isMobile ? 105 : 175}
                                     interval={0}
+                                    tick={{
+                                        fontSize: isMobile ? 10 : 12,
+                                        fill: "#475569"
+                                    }}
+                                    axisLine={false}
+                                    tickLine={false}
+                                    tickFormatter={(value) =>
+                                        isMobile && value.length > 17
+                                            ? `${value.slice(0, 16)}...`
+                                            : value
+                                    }
                                 />
 
                                 <Tooltip
@@ -241,50 +225,46 @@ function CategoryDashboard() {
                                         Number(value).toLocaleString("en-IN"),
                                         "Total Hostels"
                                     ]}
+                                    labelFormatter={(label) => label}
                                     contentStyle={{
-                                        borderRadius: "8px",
+                                        borderRadius: "10px",
                                         border: "1px solid #e2e8f0",
-                                        boxShadow: "0 4px 12px rgba(0,0,0,0.08)"
+                                        boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+                                        fontSize: "12px",
+                                        padding: "10px"
                                     }}
                                 />
 
                                 <Bar
                                     dataKey="hostel_count"
                                     fill="#2563eb"
-                                    barSize={26}
+                                    barSize={isMobile ? 17 : 25}
                                     radius={[0, 5, 5, 0]}
+                                    animationDuration={800}
                                 >
-
-                                    <LabelList
-                                        dataKey="hostel_count"
-                                        position="right"
-                                        fill="#334155"
-                                        fontSize={12}
-                                        formatter={(value) =>
-                                            Number(value).toLocaleString("en-IN")
-                                        }
-                                    />
-
+                                    {!isMobile && (
+                                        <LabelList
+                                            dataKey="hostel_count"
+                                            position="right"
+                                            fill="#334155"
+                                            fontSize={11}
+                                            formatter={(value) =>
+                                                Number(value).toLocaleString("en-IN")
+                                            }
+                                        />
+                                    )}
                                 </Bar>
-
                             </BarChart>
-
                         </ResponsiveContainer>
-
                     </div>
-
                 ) : (
-
-                    <p>No category data available.</p>
-
+                    <p className="loading-message">
+                        No category data available.
+                    </p>
                 )}
-
             </div>
-
         </div>
-
     );
-
 }
 
 export default CategoryDashboard;
