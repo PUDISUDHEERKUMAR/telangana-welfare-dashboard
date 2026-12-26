@@ -13,14 +13,23 @@ import {
 } from "recharts";
 
 function SocietyDashboard() {
-
     const [societyData, setSocietyData] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [syncing, setSyncing] = useState(false);
     const [syncMessage, setSyncMessage] = useState("");
+    const [isMobile, setIsMobile] = useState(window.innerWidth <= 600);
 
-    // Fetch Society Data from Backend
+    useEffect(() => {
+        const handleResize = () => {
+            setIsMobile(window.innerWidth <= 600);
+        };
+
+        window.addEventListener("resize", handleResize);
+
+        return () => window.removeEventListener("resize", handleResize);
+    }, []);
+
     const fetchSocieties = async () => {
         try {
             const response = await fetch(
@@ -37,31 +46,24 @@ function SocietyDashboard() {
 
             setSocietyData(data.data || []);
             setError("");
-
         } catch (error) {
             console.log("API Error:", error);
             setError("Unable to load society data.");
         }
     };
 
-    // Load Data When Component Mounts
     useEffect(() => {
-
         fetchSocieties().finally(() => {
             setLoading(false);
         });
-
     }, []);
 
-    // Synchronize Data from Telangana API
     const handleSync = async () => {
-
         try {
             setSyncing(true);
             setSyncMessage("");
             setError("");
 
-            // Call Sync API
             const response = await fetch(
                 "https://telangana-welfare-dashboard-1.onrender.com/api/societies/sync",
                 {
@@ -69,54 +71,54 @@ function SocietyDashboard() {
                 }
             );
 
-            if (!response.ok) {
-                throw new Error("Synchronization failed");
-            }
-
             const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error || result.message || "Synchronization failed");
+            }
 
             console.log("Sync Result:", result);
 
-            // Fetch Updated Data from MongoDB
             await fetchSocieties();
 
             setSyncMessage(
-                `Successfully synchronized ${result.totalRecordsReceived} societies!`
+                `Successfully synchronized ${result.totalRecordsReceived ?? societyData.length} societies!`
             );
-
         } catch (error) {
             console.log("Sync Error:", error);
             setError(error.message);
-
         } finally {
             setSyncing(false);
         }
     };
 
-    // Calculate Totals
     const totalHostels = societyData.reduce(
-        (total, item) => total + Number(item.hostel_total || 0), 0
+        (total, item) => total + Number(item.hostel_total || 0),
+        0
     );
 
     const totalBoarders = societyData.reduce(
-        (total, item) => total + Number(item.boarder_total || 0), 0
+        (total, item) => total + Number(item.boarder_total || 0),
+        0
     );
 
     const completedHostels = societyData.reduce(
-        (total, item) => total + Number(item.hostel_profile_completed || 0), 0
+        (total, item) => total + Number(item.hostel_profile_completed || 0),
+        0
     );
 
     const pendingHostels = societyData.reduce(
-        (total, item) => total + Number(item.hostel_profile_pending || 0), 0
+        (total, item) => total + Number(item.hostel_profile_pending || 0),
+        0
     );
 
+    const chartHeight = isMobile
+        ? Math.max(450, societyData.length * 58 + 100)
+        : Math.max(500, societyData.length * 55 + 100);
+
     return (
-
         <div className="category-dashboard">
-
-            {/* Header */}
             <div className="category-header">
-
                 <div>
                     <h1>Society Wise Work Progress</h1>
                     <p>
@@ -124,24 +126,11 @@ function SocietyDashboard() {
                     </p>
                 </div>
 
-                <div style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "15px"
-                }}>
-
+                <div className="category-actions">
                     <button
+                        className="sync-button"
                         onClick={handleSync}
                         disabled={syncing}
-                        style={{
-                            padding: "10px 18px",
-                            backgroundColor: syncing ? "#94a3b8" : "#2563eb",
-                            color: "white",
-                            border: "none",
-                            borderRadius: "8px",
-                            cursor: syncing ? "not-allowed" : "pointer",
-                            fontWeight: "600"
-                        }}
                     >
                         {syncing ? "Syncing..." : "Sync Data"}
                     </button>
@@ -149,24 +138,18 @@ function SocietyDashboard() {
                     <div className="live-indicator">
                         <span></span> Live Data
                     </div>
-
                 </div>
-
             </div>
 
-            {/* Sync Success Message */}
             {syncMessage && (
-                <p style={{
-                    color: "green",
-                    fontWeight: "600"
-                }}>
-                    {syncMessage}
-                </p>
+                <p className="sync-message">{syncMessage}</p>
             )}
 
-            {/* Summary Cards */}
-            <div className="category-summary">
+            {error && (
+                <p className="error-message">{error}</p>
+            )}
 
+            <div className="category-summary">
                 <div className="summary-card">
                     <h3>Total Societies</h3>
                     <h2>{societyData.length}</h2>
@@ -192,14 +175,10 @@ function SocietyDashboard() {
                         Pending: {pendingHostels.toLocaleString("en-IN")}
                     </p>
                 </div>
-
             </div>
 
-            {/* Chart */}
             <div className="category-chart-card">
-
                 <div className="chart-header">
-
                     <div>
                         <h2>Society-wise Hostel Progress</h2>
                         <p>Completed and pending hostel profiles</p>
@@ -208,36 +187,31 @@ function SocietyDashboard() {
                     <span className="category-count">
                         {societyData.length} Societies
                     </span>
-
                 </div>
 
                 {loading ? (
-
                     <p className="loading-message">
                         Loading society data...
                     </p>
-
                 ) : error ? (
-
                     <p className="error-message">{error}</p>
-
                 ) : societyData.length > 0 ? (
-
-                    <div className="chart-container">
-
+                    <div
+                        className="chart-container"
+                        style={{ height: `${chartHeight}px` }}
+                    >
                         <ResponsiveContainer width="100%" height="100%">
-
                             <BarChart
                                 data={societyData}
                                 layout="vertical"
                                 margin={{
                                     top: 15,
-                                    right: 35,
-                                    left: 20,
-                                    bottom: 15
+                                    right: isMobile ? 10 : 35,
+                                    left: 5,
+                                    bottom: 20
                                 }}
+                                barGap={3}
                             >
-
                                 <CartesianGrid
                                     stroke="#e2e8f0"
                                     strokeDasharray="3 3"
@@ -248,7 +222,7 @@ function SocietyDashboard() {
                                     type="number"
                                     tick={{
                                         fill: "#64748b",
-                                        fontSize: 12
+                                        fontSize: isMobile ? 10 : 12
                                     }}
                                     axisLine={false}
                                     tickLine={false}
@@ -257,47 +231,56 @@ function SocietyDashboard() {
                                 <YAxis
                                     type="category"
                                     dataKey="society_id"
-                                    width={120}
+                                    width={isMobile ? 75 : 120}
                                     tick={{
                                         fill: "#334155",
-                                        fontSize: 11
+                                        fontSize: isMobile ? 9 : 11
                                     }}
                                     axisLine={false}
                                     tickLine={false}
+                                    interval={0}
+                                    tickFormatter={(value) =>
+                                        isMobile && String(value).length > 10
+                                            ? `${String(value).slice(0, 10)}...`
+                                            : value
+                                    }
                                 />
 
-                                <Tooltip />
+                                <Tooltip
+                                    formatter={(value) =>
+                                        Number(value).toLocaleString("en-IN")
+                                    }
+                                />
 
-                                <Legend />
+                                <Legend
+                                    wrapperStyle={{
+                                        fontSize: isMobile ? "11px" : "13px",
+                                        paddingTop: "10px"
+                                    }}
+                                />
 
                                 <Bar
                                     dataKey="hostel_profile_completed"
                                     name="Completed"
                                     fill="#16a34a"
-                                    barSize={16}
+                                    barSize={isMobile ? 12 : 16}
+                                    radius={[0, 4, 4, 0]}
                                 />
 
                                 <Bar
                                     dataKey="hostel_profile_pending"
                                     name="Pending"
                                     fill="#ea580c"
-                                    barSize={16}
+                                    barSize={isMobile ? 12 : 16}
+                                    radius={[0, 4, 4, 0]}
                                 />
-
                             </BarChart>
-
                         </ResponsiveContainer>
-
                     </div>
-
                 ) : (
-
                     <p>No society data available.</p>
-
                 )}
-
             </div>
-
         </div>
     );
 }
